@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Connection,Keypair} from '@solana/web3.js';
+import {units,metadata,flags,poolPlan,devnet} from '../src/core.js';
+import {reply} from '../src/bot.js';
+test('exact supply',()=>assert.equal(units('100000000',6),100000000000000n));
+test('reject overflow and fractional input',()=>{assert.throws(()=>units('18446744073709551616',0));assert.throws(()=>units('1.2',6));});
+test('metadata limits',()=>{assert.equal(metadata('Solradar','SRAD','https://example.org/token.json').symbol,'SRAD');assert.throws(()=>metadata('x','SRAD','http://example.org'));assert.throws(()=>metadata('x'.repeat(33),'SRAD','https://example.org'));});
+test('authority flags',()=>assert.deepEqual(flags({mintAuthority:'active',freezeAuthority:null,supply:1n}),['Mint authority active']));
+test('mainnet rejected before RPC',async()=>assert.rejects(devnet(new Connection('https://api.mainnet-beta.solana.com')),/Devnet only/));
+test('pool plan cannot broadcast',()=>{const a=Keypair.generate().publicKey.toBase58(),b=Keypair.generate().publicKey.toBase58();assert.equal(poolPlan(a,b,'100','200').broadcast,false);assert.throws(()=>poolPlan(a,a,'100','200'));});
+test('bot demo sales',async()=>{assert.match(await reply('/plans'),/49/);assert.match(await reply('/order launch'),/no order or payment/);assert.match(await reply('/order bad'),/Unknown/);});
